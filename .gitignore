@@ -26,7 +26,15 @@ polycam_frames/
 video_frames/
 video2_frames/
 video2_movement/
+
+# Videos / screen recordings (never commit)
 *.mp4
+*.mov
+*.m4v
+*.avi
+*.mkv
+*.webm
+
 test_bounds
 test.swift
 test_bounds.swift
