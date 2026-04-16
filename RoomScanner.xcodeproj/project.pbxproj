@@ -1,0 +1,261 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A1B000010000000000000001 /* RoomScannerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000010000000000000001 /* RoomScannerApp.swift */; };
+		A1B000020000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000020000000000000001 /* ContentView.swift */; };
+		A1B000030000000000000001 /* ScanningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000030000000000000001 /* ScanningView.swift */; };
+		A1B000040000000000000001 /* RoomCaptureController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000040000000000000001 /* RoomCaptureController.swift */; };
+		A1B000050000000000000001 /* DollhouseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000050000000000000001 /* DollhouseView.swift */; };
+		A1B000060000000000000001 /* DollhouseARViewContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000060000000000000001 /* DollhouseARViewContainer.swift */; };
+		A1B000100000000000000001 /* RoomPlan.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1F000100000000000000001 /* RoomPlan.framework */; };
+		A1B000110000000000000001 /* RealityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1F000110000000000000001 /* RealityKit.framework */; };
+		A1B000120000000000000001 /* ARKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1F000120000000000000001 /* ARKit.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A1F000000000000000000001 /* RoomScanner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RoomScanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1F000010000000000000001 /* RoomScannerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomScannerApp.swift; sourceTree = "<group>"; };
+		A1F000020000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A1F000030000000000000001 /* ScanningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanningView.swift; sourceTree = "<group>"; };
+		A1F000040000000000000001 /* RoomCaptureController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomCaptureController.swift; sourceTree = "<group>"; };
+		A1F000050000000000000001 /* DollhouseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DollhouseView.swift; sourceTree = "<group>"; };
+		A1F000060000000000000001 /* DollhouseARViewContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DollhouseARViewContainer.swift; sourceTree = "<group>"; };
+		A1F000070000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1F000100000000000000001 /* RoomPlan.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = RoomPlan.framework; path = System/Library/Frameworks/RoomPlan.framework; sourceTree = SDKROOT; };
+		A1F000110000000000000001 /* RealityKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = RealityKit.framework; path = System/Library/Frameworks/RealityKit.framework; sourceTree = SDKROOT; };
+		A1F000120000000000000001 /* ARKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ARKit.framework; path = System/Library/Frameworks/ARKit.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A1E000020000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1B000100000000000000001 /* RoomPlan.framework in Frameworks */,
+				A1B000110000000000000001 /* RealityKit.framework in Frameworks */,
+				A1B000120000000000000001 /* ARKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A1D000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A1D000030000000000000001 /* RoomScannerApp */,
+				A1D000020000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A1D000020000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A1F000000000000000000001 /* RoomScanner.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A1D000030000000000000001 /* RoomScannerApp */ = {
+			isa = PBXGroup;
+			children = (
+				A1F000010000000000000001 /* RoomScannerApp.swift */,
+				A1F000020000000000000001 /* ContentView.swift */,
+				A1F000030000000000000001 /* ScanningView.swift */,
+				A1F000040000000000000001 /* RoomCaptureController.swift */,
+				A1F000050000000000000001 /* DollhouseView.swift */,
+				A1F000060000000000000001 /* DollhouseARViewContainer.swift */,
+				A1F000070000000000000001 /* Info.plist */,
+			);
+			path = RoomScannerApp;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A1C000010000000000000001 /* RoomScanner */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1C000040000000000000001 /* Build configuration list for PBXNativeTarget "RoomScanner" */;
+			buildPhases = (
+				A1E000010000000000000001 /* Sources */,
+				A1E000020000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RoomScanner;
+			productName = RoomScanner;
+			productReference = A1F000000000000000000001 /* RoomScanner.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A1A000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1620;
+				LastUpgradeCheck = 1620;
+				TargetAttributes = {
+					A1C000010000000000000001 = {
+						CreatedOnToolsVersion = 16.2;
+					};
+				};
+			};
+			buildConfigurationList = A1A000020000000000000001 /* Build configuration list for PBXProject "RoomScanner" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A1D000010000000000000001;
+			productRefGroup = A1D000020000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A1C000010000000000000001 /* RoomScanner */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A1E000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1B000010000000000000001 /* RoomScannerApp.swift in Sources */,
+				A1B000020000000000000001 /* ContentView.swift in Sources */,
+				A1B000030000000000000001 /* ScanningView.swift in Sources */,
+				A1B000040000000000000001 /* RoomCaptureController.swift in Sources */,
+				A1B000050000000000000001 /* DollhouseView.swift in Sources */,
+				A1B000060000000000000001 /* DollhouseARViewContainer.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A1A000030000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A1A000040000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A1C000020000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RoomScannerApp/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.polyej2.RoomScanner;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A1C000030000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RoomScannerApp/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.polyej2.RoomScanner;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A1A000020000000000000001 /* Build configuration list for PBXProject "RoomScanner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1A000030000000000000001 /* Debug */,
+				A1A000040000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1C000040000000000000001 /* Build configuration list for PBXNativeTarget "RoomScanner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1C000020000000000000001 /* Debug */,
+				A1C000030000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A1A000010000000000000001 /* Project object */;
+}

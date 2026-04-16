@@ -1,0 +1,32 @@
+# Xcode / Swift
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# macOS
+.DS_Store
+
+# Swift PM (if added later)
+.swiftpm/
+.build/
+
+# Secrets / local overrides (optional)
+*.xcconfig.local
+
+# Local analysis / reference media (not part of the app)
+frames/
+frames2/
+polycam_frames/
+video_frames/
+video2_frames/
+video2_movement/
+*.mp4
+test_bounds
+test.swift
+test_bounds.swift
