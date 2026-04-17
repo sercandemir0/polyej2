@@ -55,12 +55,12 @@ struct DollhouseARViewContainer: UIViewRepresentable {
             rootEntity.addChild(floorEntity)
             arView.floorEntities.append(floorEntity)
             
-            // Add waypoints
+            // Add waypoints (flat disc: sphere + Y scale; iOS 17–compatible vs generateCylinder iOS 18+)
             for (index, node) in captureController.capturedNodes.enumerated() {
-                // Generate a thin cylinder (ring) instead of a sphere
-                let waypointMesh = MeshResource.generateCylinder(radius: 0.2, height: 0.01)
+                let waypointMesh = MeshResource.generateSphere(radius: 0.2)
                 let waypointMaterial = SimpleMaterial(color: UIColor.white.withAlphaComponent(0.6), isMetallic: false)
                 let waypointEntity = ModelEntity(mesh: waypointMesh, materials: [waypointMaterial])
+                waypointEntity.scale = SIMD3<Float>(1, 0.06, 1)
                 waypointEntity.name = "waypoint_\(index)"
                 
                 let cameraTranslation = node.transform.translation
