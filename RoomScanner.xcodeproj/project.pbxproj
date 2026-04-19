@@ -13,6 +13,7 @@
 		A1B000040000000000000001 /* RoomCaptureController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000040000000000000001 /* RoomCaptureController.swift */; };
 		A1B000050000000000000001 /* DollhouseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000050000000000000001 /* DollhouseView.swift */; };
 		A1B000060000000000000001 /* DollhouseARViewContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000060000000000000001 /* DollhouseARViewContainer.swift */; };
+		A1B000080000000000000001 /* VirtualTourView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000080000000000000001 /* VirtualTourView.swift */; };
 		A1B000100000000000000001 /* RoomPlan.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1F000100000000000000001 /* RoomPlan.framework */; };
 		A1B000110000000000000001 /* RealityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1F000110000000000000001 /* RealityKit.framework */; };
 		A1B000120000000000000001 /* ARKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1F000120000000000000001 /* ARKit.framework */; };
@@ -26,6 +27,7 @@
 		A1F000040000000000000001 /* RoomCaptureController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomCaptureController.swift; sourceTree = "<group>"; };
 		A1F000050000000000000001 /* DollhouseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DollhouseView.swift; sourceTree = "<group>"; };
 		A1F000060000000000000001 /* DollhouseARViewContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DollhouseARViewContainer.swift; sourceTree = "<group>"; };
+		A1F000080000000000000001 /* VirtualTourView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualTourView.swift; sourceTree = "<group>"; };
 		A1F000070000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1F000100000000000000001 /* RoomPlan.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = RoomPlan.framework; path = System/Library/Frameworks/RoomPlan.framework; sourceTree = SDKROOT; };
 		A1F000110000000000000001 /* RealityKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = RealityKit.framework; path = System/Library/Frameworks/RealityKit.framework; sourceTree = SDKROOT; };
@@ -71,6 +73,7 @@
 				A1F000040000000000000001 /* RoomCaptureController.swift */,
 				A1F000050000000000000001 /* DollhouseView.swift */,
 				A1F000060000000000000001 /* DollhouseARViewContainer.swift */,
+				A1F000080000000000000001 /* VirtualTourView.swift */,
 				A1F000070000000000000001 /* Info.plist */,
 			);
 			path = RoomScannerApp;
@@ -139,6 +142,7 @@
 				A1B000040000000000000001 /* RoomCaptureController.swift in Sources */,
 				A1B000050000000000000001 /* DollhouseView.swift in Sources */,
 				A1B000060000000000000001 /* DollhouseARViewContainer.swift in Sources */,
+				A1B000080000000000000001 /* VirtualTourView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

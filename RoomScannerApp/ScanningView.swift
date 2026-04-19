@@ -65,6 +65,7 @@ struct RoomCaptureViewContainer: UIViewRepresentable {
         let captureView = RoomCaptureView()
         captureController.captureView = captureView
         captureView.delegate = captureController
+        captureView.captureSession.delegate = captureController
         captureView.captureSession.arSession.delegate = captureController
         return captureView
     }

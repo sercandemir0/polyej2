@@ -4,54 +4,66 @@ import RoomPlan
 
 struct DollhouseView: View {
     @ObservedObject var captureController: RoomCaptureController
-    
+
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            
-            DollhouseARViewContainer(capturedRoom: captureController.capturedRoom, captureController: captureController)
-                .ignoresSafeArea()
-            
+
+            if captureController.appState == .virtualTour {
+                VirtualTourView(captureController: captureController)
+                    .transition(.opacity)
+            } else {
+                DollhouseARViewContainer(capturedRoom: captureController.capturedRoom, captureController: captureController)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+            }
+
             VStack {
                 HStack {
                     Button(action: {
-                        if captureController.appState == .virtualTour {
-                            captureController.appState = .dollhouse
-                        } else {
-                            captureController.appState = .scanning
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            if captureController.appState == .virtualTour {
+                                captureController.appState = .dollhouse
+                            } else {
+                                captureController.appState = .scanning
+                            }
                         }
                     }) {
-                        HStack {
+                        HStack(spacing: 6) {
                             Image(systemName: "chevron.left")
                             Text(captureController.appState == .virtualTour ? "Dollhouse" : "Geri")
                         }
+                        .font(.subheadline.weight(.semibold))
                         .foregroundColor(.white)
-                        .padding()
-                        .background(Color.white.opacity(0.2))
-                        .cornerRadius(8)
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, 14)
+                        .background(.ultraThinMaterial, in: Capsule())
                     }
-                    
+
                     Spacer()
-                    
+
                     if captureController.appState == .dollhouse {
                         Button(action: {
                             captureController.export()
                         }) {
                             Image(systemName: "square.and.arrow.up")
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundColor(.white)
-                                .padding()
-                                .background(Color.white.opacity(0.2))
-                                .cornerRadius(8)
+                                .frame(width: 40, height: 40)
+                                .background(.ultraThinMaterial, in: Circle())
                         }
                     }
                 }
-                .padding()
-                
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+
                 Spacer()
-                
+
                 if captureController.appState == .dollhouse {
                     Button(action: {
-                        captureController.appState = .virtualTour
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            captureController.appState = .virtualTour
+                        }
                     }) {
                         Text("Virtual Tour")
                             .font(.headline)
@@ -65,5 +77,6 @@ struct DollhouseView: View {
                 }
             }
         }
+        .animation(.easeInOut(duration: 0.25), value: captureController.appState)
     }
 }
