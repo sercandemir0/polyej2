@@ -14,9 +14,14 @@
 		A1B000050000000000000001 /* DollhouseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000050000000000000001 /* DollhouseView.swift */; };
 		A1B000060000000000000001 /* DollhouseARViewContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000060000000000000001 /* DollhouseARViewContainer.swift */; };
 		A1B000080000000000000001 /* VirtualTourView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F000080000000000000001 /* VirtualTourView.swift */; };
+		B25AA9BBB7654DDABBF7C794 /* TourCaptureBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BBE6BF88803496FB70994A4 /* TourCaptureBundle.swift */; };
+		56B502C24D7F4CF08000D7D3 /* TourGenerationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372696EE15C94C8BA8DBF23B /* TourGenerationController.swift */; };
+		59C9F39D07BA4CAAAF6DEA97 /* SplatTourWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89BB917EE4A048ACA2E25712 /* SplatTourWebView.swift */; };
+		1A476C1C96FA4A2081B67619 /* SuperSplatViewer in Resources */ = {isa = PBXBuildFile; fileRef = EE59A123F46349CFA0B71142 /* SuperSplatViewer */; };
 		A1B000100000000000000001 /* RoomPlan.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1F000100000000000000001 /* RoomPlan.framework */; };
 		A1B000110000000000000001 /* RealityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1F000110000000000000001 /* RealityKit.framework */; };
 		A1B000120000000000000001 /* ARKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1F000120000000000000001 /* ARKit.framework */; };
+		496732B98B044BD7818A43B0 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E754B97D4CAB4165BA28829C /* WebKit.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -28,10 +33,15 @@
 		A1F000050000000000000001 /* DollhouseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DollhouseView.swift; sourceTree = "<group>"; };
 		A1F000060000000000000001 /* DollhouseARViewContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DollhouseARViewContainer.swift; sourceTree = "<group>"; };
 		A1F000080000000000000001 /* VirtualTourView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualTourView.swift; sourceTree = "<group>"; };
+		2BBE6BF88803496FB70994A4 /* TourCaptureBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TourCaptureBundle.swift; sourceTree = "<group>"; };
+		372696EE15C94C8BA8DBF23B /* TourGenerationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TourGenerationController.swift; sourceTree = "<group>"; };
+		89BB917EE4A048ACA2E25712 /* SplatTourWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplatTourWebView.swift; sourceTree = "<group>"; };
+		EE59A123F46349CFA0B71142 /* SuperSplatViewer */ = {isa = PBXFileReference; lastKnownFileType = folder; path = SuperSplatViewer; sourceTree = "<group>"; };
 		A1F000070000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1F000100000000000000001 /* RoomPlan.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = RoomPlan.framework; path = System/Library/Frameworks/RoomPlan.framework; sourceTree = SDKROOT; };
 		A1F000110000000000000001 /* RealityKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = RealityKit.framework; path = System/Library/Frameworks/RealityKit.framework; sourceTree = SDKROOT; };
 		A1F000120000000000000001 /* ARKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ARKit.framework; path = System/Library/Frameworks/ARKit.framework; sourceTree = SDKROOT; };
+		E754B97D4CAB4165BA28829C /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -42,6 +52,7 @@
 				A1B000100000000000000001 /* RoomPlan.framework in Frameworks */,
 				A1B000110000000000000001 /* RealityKit.framework in Frameworks */,
 				A1B000120000000000000001 /* ARKit.framework in Frameworks */,
+				496732B98B044BD7818A43B0 /* WebKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -74,6 +85,10 @@
 				A1F000050000000000000001 /* DollhouseView.swift */,
 				A1F000060000000000000001 /* DollhouseARViewContainer.swift */,
 				A1F000080000000000000001 /* VirtualTourView.swift */,
+				2BBE6BF88803496FB70994A4 /* TourCaptureBundle.swift */,
+				372696EE15C94C8BA8DBF23B /* TourGenerationController.swift */,
+				89BB917EE4A048ACA2E25712 /* SplatTourWebView.swift */,
+				EE59A123F46349CFA0B71142 /* SuperSplatViewer */,
 				A1F000070000000000000001 /* Info.plist */,
 			);
 			path = RoomScannerApp;
@@ -88,6 +103,7 @@
 			buildPhases = (
 				A1E000010000000000000001 /* Sources */,
 				A1E000020000000000000001 /* Frameworks */,
+				58BDDE0A256C4081AF6A71C2 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -131,6 +147,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		58BDDE0A256C4081AF6A71C2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A476C1C96FA4A2081B67619 /* SuperSplatViewer in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		A1E000010000000000000001 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -143,6 +170,9 @@
 				A1B000050000000000000001 /* DollhouseView.swift in Sources */,
 				A1B000060000000000000001 /* DollhouseARViewContainer.swift in Sources */,
 				A1B000080000000000000001 /* VirtualTourView.swift in Sources */,
+				B25AA9BBB7654DDABBF7C794 /* TourCaptureBundle.swift in Sources */,
+				56B502C24D7F4CF08000D7D3 /* TourGenerationController.swift in Sources */,
+				59C9F39D07BA4CAAAF6DEA97 /* SplatTourWebView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
