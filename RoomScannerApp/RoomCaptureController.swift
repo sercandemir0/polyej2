@@ -27,6 +27,7 @@ class RoomCaptureController: NSObject, ObservableObject, RoomCaptureViewDelegate
     @Published var appState: AppState = .scanning
     @Published var capturedRoom: CapturedRoom?
     @Published var capturedNodes: [CapturedNode] = []
+    @Published var textureDiagnosticsSummary: String = ""
     
     var captureSession: RoomCaptureSession?
     var captureView: RoomCaptureView?
@@ -59,6 +60,7 @@ class RoomCaptureController: NSObject, ObservableObject, RoomCaptureViewDelegate
         appState = .scanning
         capturedRoom = nil
         capturedNodes = []
+        textureDiagnosticsSummary = ""
         lastCaptureTime = 0
         lastSeenTransform = nil
         lastSeenTimestamp = 0
@@ -98,6 +100,13 @@ class RoomCaptureController: NSObject, ObservableObject, RoomCaptureViewDelegate
             }
         } catch {
             print("Export failed: \(error.localizedDescription)")
+        }
+    }
+
+    func updateTextureDiagnostics(_ summary: String) {
+        print(summary)
+        DispatchQueue.main.async {
+            self.textureDiagnosticsSummary = summary
         }
     }
     

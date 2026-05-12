@@ -76,6 +76,24 @@ struct DollhouseView: View {
                     .padding(.bottom, 40)
                 }
             }
+
+            if captureController.appState == .dollhouse,
+               !captureController.textureDiagnosticsSummary.isEmpty {
+                VStack {
+                    Spacer()
+                    Text(captureController.textureDiagnosticsSummary)
+                        .font(.caption2.monospaced())
+                        .foregroundColor(.white)
+                        .lineLimit(8)
+                        .multilineTextAlignment(.leading)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 12))
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 104)
+                }
+                .allowsHitTesting(false)
+            }
         }
         .animation(.easeInOut(duration: 0.25), value: captureController.appState)
     }

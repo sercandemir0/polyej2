@@ -17,6 +17,67 @@ class CustomARView: ARView {
     var orbitMaxDistance: Float = 50
 }
 
+private enum TextureDropReason: String, CaseIterable {
+    case side
+    case facing
+    case lowCoverage
+    case occluded
+    case behindCamera
+}
+
+private struct TextureDiagnostics {
+    var candidates = 0
+    var accepted = 0
+    var drops: [TextureDropReason: Int] = [:]
+
+    mutating func drop(_ reason: TextureDropReason) {
+        drops[reason, default: 0] += 1
+    }
+
+    mutating func merge(_ other: TextureDiagnostics) {
+        candidates += other.candidates
+        accepted += other.accepted
+        for (reason, count) in other.drops {
+            drops[reason, default: 0] += count
+        }
+    }
+
+    var compact: String {
+        let dropText = TextureDropReason.allCases
+            .compactMap { reason -> String? in
+                guard let count = drops[reason], count > 0 else { return nil }
+                return "\(reason.rawValue):\(count)"
+            }
+            .joined(separator: " ")
+        return dropText.isEmpty ? "drops:none" : dropText
+    }
+}
+
+private struct BestNodeResult {
+    let nodeIndex: Int
+    let node: CapturedNode
+    let score: Float
+    let diagnostics: TextureDiagnostics
+}
+
+private struct PhotoQuadResult {
+    let entity: ModelEntity
+    let score: Float
+    let diagnostics: TextureDiagnostics
+}
+
+private struct SurfaceTextureResult {
+    let entities: [ModelEntity]
+    let averageScore: Float
+    let diagnostics: TextureDiagnostics
+}
+
+private struct SurfaceFrameHint {
+    let nodeIndex: Int
+    let score: Float
+    let supportCount: Int
+}
+
 struct DollhouseARViewContainer: UIViewRepresentable {
     var capturedRoom: CapturedRoom?
     var captureController: RoomCaptureController
@@ -69,61 +130,80 @@ struct DollhouseARViewContainer: UIViewRepresentable {
         if let room = capturedRoom {
             let nodes = captureController.capturedNodes
             let scene = arView.scene
+            var textureCache: [Int: TextureResource] = [:]
+            var diagnosticLines: [String] = []
+            var totalFaces = 0
+            var texturedFaces = 0
+            var totalTiles = 0
 
-            // Walls are thin planes: either local +Z or -Z can be the
-            // "inside" face shown in the dollhouse, depending on RoomPlan's
-            // convention for each wall. Try both and let `bestNode()`'s
-            // filters pick the side where cameras actually stood. Typically
-            // only one side will return a valid frame (the interior one);
-            // in rare cases both can yield a quad for a free-standing wall.
-            for wall in room.walls {
-                let wallSize = SIMD2<Float>(wall.dimensions.x, wall.dimensions.y)
-                let halfT = max(wall.dimensions.z * 0.5, 0.01)
-                for outward in [SIMD3<Float>(0, 0, 1), SIMD3<Float>(0, 0, -1)] {
-                    if let quad = photoQuad(
-                        parentTransform: wall.transform,
-                        localOutward: outward,
-                        localSize: wallSize,
-                        halfThickness: halfT,
-                        nodes: nodes,
-                        occlusionScene: scene
-                    ) {
-                        rootEntity.addChild(quad)
-                    }
+            for (index, wall) in room.walls.enumerated() {
+                totalFaces += 1
+                if let result = bestPhotoSurface(
+                    label: "wall[\(index)]",
+                    parentTransform: wall.transform,
+                    localOutwards: [SIMD3<Float>(0, 0, 1), SIMD3<Float>(0, 0, -1)],
+                    localSize: SIMD2<Float>(wall.dimensions.x, wall.dimensions.y),
+                    halfThickness: max(wall.dimensions.z * 0.5, 0.01),
+                    nodes: nodes,
+                    occlusionScene: scene,
+                    textureCache: &textureCache
+                ), !result.entities.isEmpty {
+                    texturedFaces += 1
+                    totalTiles += result.entities.count
+                    result.entities.forEach { rootEntity.addChild($0) }
+                    diagnosticLines.append("wall[\(index)] tiles:\(result.entities.count) score:\(String(format: "%.2f", result.averageScore)) \(result.diagnostics.compact)")
+                } else {
+                    diagnosticLines.append("wall[\(index)] no texture")
                 }
             }
-            // Floors: RoomPlan uses local +Z as world-up for the floor
-            // surface, but we also test -Z so an inverted convention on a
-            // particular scan still yields a valid projection.
-            for floor in room.floors {
-                let floorSize = SIMD2<Float>(floor.dimensions.x, floor.dimensions.y)
-                for outward in [SIMD3<Float>(0, 0, 1), SIMD3<Float>(0, 0, -1)] {
-                    if let quad = photoQuad(
-                        parentTransform: floor.transform,
-                        localOutward: outward,
-                        localSize: floorSize,
-                        halfThickness: 0.01,
-                        nodes: nodes,
-                        occlusionScene: scene
-                    ) {
-                        rootEntity.addChild(quad)
-                    }
+            for (index, floor) in room.floors.enumerated() {
+                totalFaces += 1
+                if let result = bestPhotoSurface(
+                    label: "floor[\(index)]",
+                    parentTransform: floor.transform,
+                    localOutwards: [SIMD3<Float>(0, 0, 1), SIMD3<Float>(0, 0, -1)],
+                    localSize: SIMD2<Float>(floor.dimensions.x, floor.dimensions.y),
+                    halfThickness: 0.01,
+                    nodes: nodes,
+                    occlusionScene: scene,
+                    textureCache: &textureCache
+                ), !result.entities.isEmpty {
+                    texturedFaces += 1
+                    totalTiles += result.entities.count
+                    result.entities.forEach { rootEntity.addChild($0) }
+                    diagnosticLines.append("floor[\(index)] tiles:\(result.entities.count) score:\(String(format: "%.2f", result.averageScore)) \(result.diagnostics.compact)")
+                } else {
+                    diagnosticLines.append("floor[\(index)] no texture")
                 }
             }
-            for object in room.objects {
-                for (outward, size, halfT) in objectFaces(for: object.dimensions) {
-                    if let quad = photoQuad(
+            for (objectIndex, object) in room.objects.enumerated() {
+                for (faceIndex, face) in objectFaces(for: object.dimensions).enumerated() {
+                    totalFaces += 1
+                    if let result = bestPhotoSurface(
+                        label: "object[\(objectIndex)].face[\(faceIndex)]",
                         parentTransform: object.transform,
-                        localOutward: outward,
-                        localSize: size,
-                        halfThickness: halfT,
+                        localOutwards: [face.outward],
+                        localSize: face.size,
+                        halfThickness: face.halfThickness,
                         nodes: nodes,
-                        occlusionScene: scene
-                    ) {
-                        rootEntity.addChild(quad)
+                        occlusionScene: scene,
+                        textureCache: &textureCache
+                    ), !result.entities.isEmpty {
+                        texturedFaces += 1
+                        totalTiles += result.entities.count
+                        result.entities.forEach { rootEntity.addChild($0) }
+                    } else if objectIndex < 6 {
+                        diagnosticLines.append("object[\(objectIndex)].face[\(faceIndex)] no texture")
                     }
                 }
             }
+
+            let summary = """
+            Texture diagnostics
+            nodes:\(nodes.count) faces:\(texturedFaces)/\(totalFaces) tiles:\(totalTiles) cachedTextures:\(textureCache.count)
+            \(diagnosticLines.prefix(6).joined(separator: "\n"))
+            """
+            captureController.updateTextureDiagnostics(summary)
         }
 
         let camera = PerspectiveCamera()
@@ -254,48 +334,252 @@ struct DollhouseARViewContainer: UIViewRepresentable {
         return entity
     }
 
-    /// Attaches a textured plane to one face of a RoomPlan surface or object.
-    ///
-    /// - `parentTransform` is the world-space transform of the parent entity
-    ///   (wall, floor, object).
-    /// - `localOutward` is the outward normal of the target face, expressed
-    ///   in the parent's local axes (e.g. `(0,0,1)` for a wall's outer face,
-    ///   `(0,0,1)` for a floor's top face in RoomPlan's floor-local space,
-    ///   or one of `±X / ±Y / ±Z` for an object face).
-    /// - `localSize` is the width/height of the target face in local units.
-    /// - `halfThickness` is offset along `localOutward` so the quad sits on
-    ///   the surface without z-fighting.
-    /// - `occlusionScene` is the RealityKit scene used for ray-cast occlusion
-    ///   checks (pass nil to skip).
-    private func photoQuad(
+    /// Scores both possible sides of a surface (where relevant) and returns
+    /// only the best side's tiled photo quads. This avoids the previous
+    /// +Z/-Z double-add behaviour that could put a texture on an exterior
+    /// face while another texture was also z-fighting on the interior face.
+    private func bestPhotoSurface(
+        label: String,
+        parentTransform: simd_float4x4,
+        localOutwards: [SIMD3<Float>],
+        localSize: SIMD2<Float>,
+        halfThickness: Float,
+        nodes: [CapturedNode],
+        occlusionScene: RealityKit.Scene?,
+        textureCache: inout [Int: TextureResource]
+    ) -> SurfaceTextureResult? {
+        var best: SurfaceTextureResult?
+        var bestAdjustedScore: Float = -Float.greatestFiniteMagnitude
+        var mergedDiagnostics = TextureDiagnostics()
+
+        for outward in localOutwards {
+            let frameHint = surfaceFrameHint(
+                parentTransform: parentTransform,
+                localOutward: outward,
+                localSize: localSize,
+                halfThickness: halfThickness,
+                nodes: nodes
+            )
+            if localOutwards.count > 1 && frameHint == nil {
+                continue
+            }
+
+            let result = photoSurfaceTiles(
+                label: label,
+                parentTransform: parentTransform,
+                localOutward: outward,
+                localSize: localSize,
+                halfThickness: halfThickness,
+                nodes: nodes,
+                occlusionScene: occlusionScene,
+                textureCache: &textureCache,
+                preferredNodeIndex: frameHint?.nodeIndex
+            )
+            mergedDiagnostics.merge(result.diagnostics)
+            guard !result.entities.isEmpty else { continue }
+            let sideAdjustedScore = result.averageScore + (frameHint?.score ?? 0) * 0.25
+            if best == nil || sideAdjustedScore > bestAdjustedScore {
+                best = result
+                bestAdjustedScore = sideAdjustedScore
+            }
+        }
+
+        guard let selected = best else { return nil }
+        var diagnostics = selected.diagnostics
+        diagnostics.merge(mergedDiagnostics)
+        return SurfaceTextureResult(
+            entities: selected.entities,
+            averageScore: selected.averageScore,
+            diagnostics: diagnostics
+        )
+    }
+
+    /// Chooses a surface-level preferred frame for one side of a wall/floor/
+    /// object face. Individual tiles may still fall back, but this keeps
+    /// neighbouring tiles biased toward the same camera so walls don't become
+    /// a patchwork of unrelated viewpoints.
+    private func surfaceFrameHint(
+        parentTransform: simd_float4x4,
+        localOutward: SIMD3<Float>,
+        localSize: SIMD2<Float>,
+        halfThickness: Float,
+        nodes: [CapturedNode]
+    ) -> SurfaceFrameHint? {
+        guard !nodes.isEmpty else { return nil }
+
+        let planeTransform = facePlaneTransform(
+            parentTransform: parentTransform,
+            localOutward: localOutward,
+            tileCenter: .zero,
+            halfThickness: halfThickness
+        )
+        let center = (planeTransform * SIMD4<Float>(0, 0, 0, 1)).xyz
+        let normal = simd_normalize((parentTransform * SIMD4<Float>(localOutward, 0)).xyz)
+        let samples = coverageSamplesWorld(
+            transform: planeTransform,
+            width: localSize.x,
+            height: localSize.y
+        )
+
+        var best: SurfaceFrameHint?
+        var supportCount = 0
+
+        for (index, node) in nodes.enumerated() {
+            let camPos = node.transform.translation
+            let toCam = camPos - center
+            let distance = simd_length(toCam)
+            guard distance > 0.2 else { continue }
+
+            let toCamDir = toCam / distance
+            let side = simd_dot(toCamDir, normal)
+            guard side > 0.12 else { continue }
+
+            let camForward = -simd_normalize(SIMD3<Float>(
+                node.transform.columns.2.x,
+                node.transform.columns.2.y,
+                node.transform.columns.2.z
+            ))
+            let facing = simd_dot(camForward, -normal)
+            guard facing > 0.38 else { continue }
+
+            var visible = 0
+            var centerScoreSum: Float = 0
+            for sample in samples {
+                guard let uv = projectUV(worldPoint: sample, node: node),
+                      uv.x > 0.08, uv.x < 0.92,
+                      uv.y > 0.08, uv.y < 0.92 else { continue }
+                visible += 1
+                centerScoreSum += max(0, 1 - max(abs(uv.x - 0.5), abs(uv.y - 0.5)) * 2)
+            }
+
+            let coverage = Float(visible) / Float(max(1, samples.count))
+            guard coverage >= 0.35 else { continue }
+            supportCount += 1
+
+            let distanceScore = 1.0 / (1.0 + abs(distance - 1.5))
+            let centered = visible == 0 ? 0 : centerScoreSum / Float(visible)
+            let score = facing * 0.35
+                      + side * 0.20
+                      + coverage * 0.20
+                      + centered * 0.15
+                      + distanceScore * 0.05
+                      + node.sharpness * 0.05
+
+            if best == nil || score > best!.score {
+                best = SurfaceFrameHint(nodeIndex: index, score: score, supportCount: supportCount)
+            }
+        }
+
+        guard let result = best else { return nil }
+        return SurfaceFrameHint(nodeIndex: result.nodeIndex, score: result.score, supportCount: supportCount)
+    }
+
+    /// Splits a face into small tiles. Each tile gets its own `bestNode`
+    /// selection, so a long wall can use multiple captured photos instead of
+    /// forcing one keyframe to cover the whole surface.
+    private func photoSurfaceTiles(
+        label: String,
         parentTransform: simd_float4x4,
         localOutward: SIMD3<Float>,
         localSize: SIMD2<Float>,
         halfThickness: Float,
         nodes: [CapturedNode],
-        occlusionScene: RealityKit.Scene?
-    ) -> ModelEntity? {
+        occlusionScene: RealityKit.Scene?,
+        textureCache: inout [Int: TextureResource],
+        preferredNodeIndex: Int?
+    ) -> SurfaceTextureResult {
         let width = localSize.x
         let height = localSize.y
+        guard width > 0.05, height > 0.05 else {
+            return SurfaceTextureResult(entities: [], averageScore: 0, diagnostics: TextureDiagnostics())
+        }
+
+        let tileSize: Float = 0.50
+        let columns = max(1, min(14, Int(ceil(width / tileSize))))
+        let rows = max(1, min(14, Int(ceil(height / tileSize))))
+        let tileW = width / Float(columns)
+        let tileH = height / Float(rows)
+
+        var entities: [ModelEntity] = []
+        var scoreSum: Float = 0
+        var diagnostics = TextureDiagnostics()
+
+        for row in 0..<rows {
+            for column in 0..<columns {
+                let x = -width * 0.5 + tileW * (Float(column) + 0.5)
+                let y = -height * 0.5 + tileH * (Float(row) + 0.5)
+                let tileCenter = SIMD2<Float>(x, y)
+                if let tile = photoQuadTile(
+                    parentTransform: parentTransform,
+                    localOutward: localOutward,
+                    tileCenter: tileCenter,
+                    tileSize: SIMD2<Float>(tileW, tileH),
+                    halfThickness: halfThickness,
+                    nodes: nodes,
+                    occlusionScene: occlusionScene,
+                    textureCache: &textureCache,
+                    preferredNodeIndex: preferredNodeIndex
+                ) {
+                    entities.append(tile.entity)
+                    scoreSum += tile.score
+                    diagnostics.merge(tile.diagnostics)
+                } else {
+                    diagnostics.drop(.lowCoverage)
+                }
+            }
+        }
+
+        if !entities.isEmpty {
+            print("\(label) outward:\(localOutward) tiles:\(entities.count)/\(columns * rows)")
+        }
+
+        let averageScore = entities.isEmpty ? 0 : scoreSum / Float(entities.count)
+        return SurfaceTextureResult(entities: entities, averageScore: averageScore, diagnostics: diagnostics)
+    }
+
+    private func facePlaneTransform(
+        parentTransform: simd_float4x4,
+        localOutward: SIMD3<Float>,
+        tileCenter: SIMD2<Float>,
+        halfThickness: Float
+    ) -> simd_float4x4 {
+        let rotation = simd_quatf(from: SIMD3<Float>(0, 0, 1), to: localOutward)
+        let rotMatrix = simd_float4x4(rotation)
+        var offsetMatrix = rotMatrix * simd_float4x4(translation: SIMD3<Float>(tileCenter.x, tileCenter.y, 0))
+        let offsetVec = localOutward * (halfThickness + 0.006)
+        offsetMatrix.columns.3 += SIMD4<Float>(offsetVec, 0)
+        return parentTransform * offsetMatrix
+    }
+
+    /// Builds one textured tile for a face. The tile is small enough that
+    /// corner UV interpolation is a close approximation of the true projective
+    /// mapping; large surfaces are handled by `photoSurfaceTiles`.
+    private func photoQuadTile(
+        parentTransform: simd_float4x4,
+        localOutward: SIMD3<Float>,
+        tileCenter: SIMD2<Float>,
+        tileSize: SIMD2<Float>,
+        halfThickness: Float,
+        nodes: [CapturedNode],
+        occlusionScene: RealityKit.Scene?,
+        textureCache: inout [Int: TextureResource],
+        preferredNodeIndex: Int?
+    ) -> PhotoQuadResult? {
+        let width = tileSize.x
+        let height = tileSize.y
         guard width > 0.05, height > 0.05 else { return nil }
 
-        // Face centre in world space = parent origin + (outward * halfThickness).
-        let localCenter = SIMD4<Float>(localOutward * halfThickness, 1)
-        let worldCenter4 = parentTransform * localCenter
-        let worldCenter = SIMD3<Float>(worldCenter4.x, worldCenter4.y, worldCenter4.z)
-        // World-space outward normal (ignore translation).
+        let planeWorldTransform = facePlaneTransform(
+            parentTransform: parentTransform,
+            localOutward: localOutward,
+            tileCenter: tileCenter,
+            halfThickness: halfThickness
+        )
+        let center4 = planeWorldTransform * SIMD4<Float>(0, 0, 0, 1)
+        let worldCenter = center4.xyz
         let worldNormal = simd_normalize(
             (parentTransform * SIMD4<Float>(localOutward, 0)).xyz
         )
-
-        // Build a rotation so local +Z (plane's natural normal) maps onto
-        // `localOutward`. This orients the plane to the target face.
-        let rotation = simd_quatf(from: SIMD3<Float>(0, 0, 1), to: localOutward)
-        let rotMatrix = simd_float4x4(rotation)
-        var offsetMatrix = rotMatrix
-        let offsetVec = localOutward * (halfThickness + 0.003)
-        offsetMatrix.columns.3 = SIMD4<Float>(offsetVec, 1)
-        let planeWorldTransform = parentTransform * offsetMatrix
 
         // 4 corners of the quad in its local (pre-transform) space, lying in
         // the XY plane since the rotation will later align +Z to outward.
@@ -312,32 +596,28 @@ struct DollhouseARViewContainer: UIViewRepresentable {
             return SIMD3<Float>(w4.x, w4.y, w4.z)
         }
 
-        // Ask bestNode to validate not just the centre but also the four
-        // corners - each must be in-frame and unoccluded for the chosen
-        // photo. This is the key guard against a frame whose midpoint
-        // happens to hit the wall but whose corners sample door/window
-        // cutouts or the adjacent wall.
+        let samplesWorld = coverageSamplesWorld(transform: planeWorldTransform, width: width, height: height)
         guard let best = bestNode(
             faceCenter: worldCenter,
             faceNormal: worldNormal,
-            cornersWorld: cornersWorld,
+            samplesWorld: samplesWorld,
             nodes: nodes,
-            occlusionScene: occlusionScene
-        ),
-              // Use the RAW cgImage (landscape pixel space of the sensor),
-              // not `normalisedOrientation()`, so UV coordinates computed
-              // from `node.intrinsics` line up with texture pixels 1:1.
-              let cg = best.image.cgImage,
-              let texture = try? TextureResource.generate(from: cg, options: .init(semantic: .color))
-        else { return nil }
+            occlusionScene: occlusionScene,
+            preferredNodeIndex: preferredNodeIndex
+        ) else { return nil }
+
+        guard let texture = textureResource(for: best, cache: &textureCache) else { return nil }
 
         // Project each world-space corner through the capturing camera's
-        // pinhole to obtain a UV in `[0,1]`. If any corner projects behind
-        // the camera, bail out (shouldn't happen for accepted candidates).
+        // pinhole to obtain a UV in `[0,1]`. Corners still need to stay
+        // inside the image because RealityKit does not clip texture sampling
+        // for us; tiling makes this practical without rejecting whole walls.
         var uvs: [SIMD2<Float>] = []
         uvs.reserveCapacity(4)
         for worldPoint in cornersWorld {
-            guard let uv = projectUV(worldPoint: worldPoint, node: best) else {
+            guard let uv = projectUV(worldPoint: worldPoint, node: best.node),
+                  uv.x > 0, uv.x < 1,
+                  uv.y > 0, uv.y < 1 else {
                 return nil
             }
             uvs.append(uv)
@@ -359,28 +639,56 @@ struct DollhouseARViewContainer: UIViewRepresentable {
 
         let plane = ModelEntity(mesh: mesh, materials: [unlit])
         plane.setTransformMatrix(planeWorldTransform, relativeTo: nil)
-        return plane
+        return PhotoQuadResult(entity: plane, score: best.score, diagnostics: best.diagnostics)
+    }
+
+    private func textureResource(
+        for best: BestNodeResult,
+        cache: inout [Int: TextureResource]
+    ) -> TextureResource? {
+        if let cached = cache[best.nodeIndex] { return cached }
+        guard let cg = best.node.image.cgImage,
+              let texture = try? TextureResource.generate(from: cg, options: .init(semantic: .color))
+        else { return nil }
+        cache[best.nodeIndex] = texture
+        return texture
+    }
+
+    private func coverageSamplesWorld(
+        transform: simd_float4x4,
+        width: Float,
+        height: Float
+    ) -> [SIMD3<Float>] {
+        let xs: [Float] = [-0.35, 0, 0.35].map { $0 * width }
+        let ys: [Float] = [-0.35, 0, 0.35].map { $0 * height }
+        return ys.flatMap { y in
+            xs.map { x in
+                (transform * SIMD4<Float>(x, y, 0, 1)).xyz
+            }
+        }
     }
 
     /// Scores each candidate frame by how head-on the camera is to the
-    /// face, how close to the sweet-spot distance, how well-centred the
-    /// face midpoint sits inside the captured image, how sharp the frame
-    /// is, and - critically - whether all four corners of the face also
-    /// land inside the frame AND are unoccluded. Discards frames where
-    /// any test point is hidden by other geometry (ray-cast against
-    /// `occlusionScene`). Returns nil when no frame clears the thresholds.
+    /// tile, how much of the tile has in-frame coverage, how much of that
+    /// coverage is unoccluded, how close the camera is to the sweet spot,
+    /// and how sharp the frame is. Unlike the previous all-corners rule,
+    /// this allows partial coverage on small tiles so large walls can still
+    /// be textured tile-by-tile.
     private func bestNode(
         faceCenter: SIMD3<Float>,
         faceNormal: SIMD3<Float>,
-        cornersWorld: [SIMD3<Float>],
+        samplesWorld: [SIMD3<Float>],
         nodes: [CapturedNode],
-        occlusionScene: RealityKit.Scene?
-    ) -> CapturedNode? {
+        occlusionScene: RealityKit.Scene?,
+        preferredNodeIndex: Int?
+    ) -> BestNodeResult? {
         guard !nodes.isEmpty else { return nil }
 
-        var best: (Float, CapturedNode)?
+        var best: BestNodeResult?
+        var diagnostics = TextureDiagnostics()
 
-        for node in nodes {
+        for (nodeIndex, node) in nodes.enumerated() {
+            diagnostics.candidates += 1
             let camPos = node.transform.translation
             let toCam = camPos - faceCenter
             let distance = simd_length(toCam)
@@ -389,7 +697,10 @@ struct DollhouseARViewContainer: UIViewRepresentable {
             // Camera must sit on the outward side of the face.
             let toCamDir = toCam / distance
             let side = simd_dot(toCamDir, faceNormal)
-            guard side > 0.15 else { continue }
+            guard side > 0.12 else {
+                diagnostics.drop(.side)
+                continue
+            }
 
             // Camera must face back towards the surface (head-on-ish).
             let camForward = -simd_normalize(SIMD3<Float>(
@@ -398,49 +709,50 @@ struct DollhouseARViewContainer: UIViewRepresentable {
                 node.transform.columns.2.z
             ))
             let facing = simd_dot(camForward, -faceNormal)
-            // Require the camera to be meaningfully head-on (≥ ~66°). Lower
-            // angles produce heavy stretch even with projective UVs and tend
-            // to be the "wrong wall from across the room" cases.
-            guard facing > 0.4 else { continue }
+            // Require the camera to be meaningfully head-on. The previous
+            // loose threshold increased coverage but admitted too many
+            // grazing/wrong-wall frames.
+            guard facing > 0.38 else {
+                diagnostics.drop(.facing)
+                continue
+            }
 
             // Project the face centre into the camera's image plane and
-            // demand that it lands comfortably inside the frame.
-            guard let centerScore = projectedVisibility(worldPoint: faceCenter, node: node)
-            else { continue }
+            // use it as a tie-breaker. Do not hard-fail here: tile coverage
+            // below is the primary signal.
+            let centerScore = projectedVisibility(worldPoint: faceCenter, node: node) ?? 0
 
-            // Corner-aware visibility: every corner of the target face must
-            // also project inside the (slightly padded) image bounds so the
-            // whole quad samples genuine wall/object pixels rather than the
-            // surrounding background. Also accumulate an average center-ness
-            // score to prefer frames that see the face well-centred.
-            var cornerScoreSum: Float = 0
-            var allCornersVisible = true
-            for corner in cornersWorld {
-                guard let uv = projectUV(worldPoint: corner, node: node),
-                      uv.x > 0.02, uv.x < 0.98,
-                      uv.y > 0.02, uv.y < 0.98 else {
-                    allCornersVisible = false
-                    break
+            var visibleSamples: [SIMD3<Float>] = []
+            var coverageScoreSum: Float = 0
+            for sample in samplesWorld {
+                guard let uv = projectUV(worldPoint: sample, node: node) else {
+                    diagnostics.drop(.behindCamera)
+                    continue
                 }
-                let c = 1 - max(abs(uv.x - 0.5), abs(uv.y - 0.5)) * 2
-                cornerScoreSum += max(0, c)
+                guard uv.x > 0.04, uv.x < 0.96, uv.y > 0.04, uv.y < 0.96 else { continue }
+                let centered = 1 - max(abs(uv.x - 0.5), abs(uv.y - 0.5)) * 2
+                coverageScoreSum += max(0, centered)
+                visibleSamples.append(sample)
             }
-            guard allCornersVisible else { continue }
-            let cornerAvg = cornerScoreSum / Float(max(1, cornersWorld.count))
+            let coverage = Float(visibleSamples.count) / Float(max(1, samplesWorld.count))
+            guard coverage >= 0.60 else {
+                diagnostics.drop(.lowCoverage)
+                continue
+            }
+            let coverageScore = coverageScoreSum / Float(max(1, visibleSamples.count))
 
-            // Occlusion: test centre + all corners. For every test point
-            // start the ray 15 cm OUT from the point along the camera
-            // direction so we don't immediately hit the target surface's
-            // own collision shape, and stop 5 cm short of the camera.
+            // Occlusion: test visible grid samples. A few blocked samples are
+            // allowed because RoomPlan's box collisions are coarse; hard
+            // failing all corner rays caused good frames to disappear.
+            var unoccludedCount = visibleSamples.count
             if let scene = occlusionScene {
-                var occluded = false
-                let testPoints: [SIMD3<Float>] = [faceCenter] + cornersWorld
-                for p in testPoints {
+                unoccludedCount = 0
+                for p in visibleSamples {
                     let toCamP = camPos - p
                     let distP = simd_length(toCamP)
                     guard distP > 0.25 else { continue }
                     let dirP = toCamP / distP
-                    let startDist: Float = 0.15
+                    let startDist: Float = 0.08
                     let rayOrigin = p + dirP * startDist
                     let rayLen = distP - startDist - 0.05
                     if rayLen <= 0 { continue }
@@ -451,32 +763,47 @@ struct DollhouseARViewContainer: UIViewRepresentable {
                         query: .nearest,
                         mask: .default
                     )
-                    if !hits.isEmpty {
-                        occluded = true
-                        break
-                    }
+                    if hits.isEmpty { unoccludedCount += 1 }
                 }
-                if occluded { continue }
+                let unoccludedCoverage = Float(unoccludedCount) / Float(max(1, visibleSamples.count))
+                guard unoccludedCoverage >= 0.75 else {
+                    diagnostics.drop(.occluded)
+                    continue
+                }
             }
 
             // Sweet spot ~1.5m.
             let distanceScore = 1.0 / (1.0 + abs(distance - 1.5))
             let sharpness = node.sharpness
-            // Weights: facing + corner coverage dominate, center/distance/
-            // sharpness are tie-breakers. Corner coverage is the new signal
-            // that kills "wrong wall" picks where the midpoint works but
-            // the corners slide off.
-            let score = facing * 0.30
-                      + cornerAvg * 0.25
-                      + centerScore * 0.15
-                      + distanceScore * 0.15
-                      + sharpness * 0.15
+            let occlusionScore = Float(unoccludedCount) / Float(max(1, visibleSamples.count))
+            let consistencyScore: Float
+            if let preferredNodeIndex {
+                consistencyScore = nodeIndex == preferredNodeIndex ? 0.18 : -0.12
+            } else {
+                consistencyScore = 0
+            }
+            let score = facing * 0.25
+                      + coverage * 0.20
+                      + coverageScore * 0.20
+                      + occlusionScore * 0.12
+                      + centerScore * 0.03
+                      + distanceScore * 0.10
+                      + sharpness * 0.10
+                      + consistencyScore
 
-            if best == nil || score > best!.0 {
-                best = (score, node)
+            diagnostics.accepted += 1
+            let result = BestNodeResult(
+                nodeIndex: nodeIndex,
+                node: node,
+                score: score,
+                diagnostics: diagnostics
+            )
+
+            if best == nil || score > best!.score {
+                best = result
             }
         }
-        return best?.1
+        return best
     }
 
     /// Projects `worldPoint` into `node`'s camera image using its
@@ -557,7 +884,7 @@ struct DollhouseARViewContainer: UIViewRepresentable {
     /// faces (top + four sides; bottom face touches the floor so is hidden).
     /// Each tuple is (localOutward, localSize, halfThickness) expressed in
     /// the object's own axes; feed them into `photoQuad` to texture them.
-    private func objectFaces(for dim: SIMD3<Float>) -> [(SIMD3<Float>, SIMD2<Float>, Float)] {
+    private func objectFaces(for dim: SIMD3<Float>) -> [(outward: SIMD3<Float>, size: SIMD2<Float>, halfThickness: Float)] {
         let hx = dim.x * 0.5
         let hy = dim.y * 0.5
         let hz = dim.z * 0.5
@@ -641,6 +968,11 @@ enum Palette {
 }
 
 extension simd_float4x4 {
+    init(translation: SIMD3<Float>) {
+        self = matrix_identity_float4x4
+        columns.3 = SIMD4<Float>(translation, 1)
+    }
+
     var translation: SIMD3<Float> {
         SIMD3<Float>(columns.3.x, columns.3.y, columns.3.z)
     }
