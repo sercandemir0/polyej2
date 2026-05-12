@@ -17,6 +17,7 @@ struct CapturedNode {
     let image: UIImage
     let intrinsics: simd_float3x3
     let imageResolution: CGSize
+    let timestamp: TimeInterval
     /// 0..1 sharpness estimate (Laplacian variance on a small luma thumbnail).
     /// Higher = sharper. Used by dollhouse photo-projection to prefer crisp
     /// frames over mildly blurry ones that still passed the motion gate.
@@ -28,6 +29,7 @@ class RoomCaptureController: NSObject, ObservableObject, RoomCaptureViewDelegate
     @Published var capturedRoom: CapturedRoom?
     @Published var capturedNodes: [CapturedNode] = []
     @Published var textureDiagnosticsSummary: String = ""
+    let tourGenerationController = TourGenerationController()
     
     var captureSession: RoomCaptureSession?
     var captureView: RoomCaptureView?
@@ -109,6 +111,10 @@ class RoomCaptureController: NSObject, ObservableObject, RoomCaptureViewDelegate
             self.textureDiagnosticsSummary = summary
         }
     }
+
+    func exportCaptureBundle() throws -> TourCaptureBundle {
+        try TourCaptureBundleExporter().export(room: capturedRoom, nodes: capturedNodes)
+    }
     
     private func captureFrame(_ frame: ARFrame) {
         guard appState == .scanning else { return }
@@ -148,6 +154,7 @@ class RoomCaptureController: NSObject, ObservableObject, RoomCaptureViewDelegate
             image: image,
             intrinsics: frame.camera.intrinsics,
             imageResolution: frame.camera.imageResolution,
+            timestamp: frame.timestamp,
             sharpness: sharpness
         )
 

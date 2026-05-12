@@ -4,6 +4,7 @@ import SwiftUI
 /// cross-fade between captured frames and expose a slider + step buttons.
 struct VirtualTourView: View {
     @ObservedObject var captureController: RoomCaptureController
+    @ObservedObject var tourController: TourGenerationController
     @State private var index: Int = 0
     @State private var previousIndex: Int = 0
 
@@ -11,11 +12,18 @@ struct VirtualTourView: View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            if captureController.capturedNodes.isEmpty {
-                emptyState
-            } else {
-                frameStack
-                controls
+            switch tourController.state {
+            case .ready(let asset):
+                SplatTourWebView(asset: asset)
+                    .ignoresSafeArea()
+                viewerBadge
+            case .exporting, .uploading, .processing:
+                generationState
+            case .failed:
+                fallbackTour
+                generationState
+            case .idle:
+                fallbackTour
             }
         }
         .onAppear {
@@ -25,6 +33,80 @@ struct VirtualTourView: View {
     }
 
     private var count: Int { captureController.capturedNodes.count }
+
+    private var fallbackTour: some View {
+        ZStack {
+            if captureController.capturedNodes.isEmpty {
+                emptyState
+            } else {
+                frameStack
+                controls
+            }
+        }
+    }
+
+    private var generationState: some View {
+        VStack(spacing: 14) {
+            switch tourController.state {
+            case .exporting, .uploading, .processing:
+                ProgressView(value: generationProgress)
+                    .tint(.white)
+                    .frame(maxWidth: 220)
+                Text(tourController.state.message)
+                    .font(.headline)
+                    .foregroundStyle(.white)
+            case .failed(let message):
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.largeTitle)
+                    .foregroundStyle(.yellow)
+                Text("3D tur oluşturulamadı")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                Text(message)
+                    .font(.subheadline)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white.opacity(0.8))
+            default:
+                EmptyView()
+            }
+        }
+        .padding(24)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.horizontal, 28)
+    }
+
+    private var generationProgress: Double {
+        switch tourController.state {
+        case .exporting:
+            return 0.08
+        case .uploading:
+            return 0.2
+        case .processing(let progress, _):
+            return progress
+        case .ready:
+            return 1
+        case .idle, .failed:
+            return 0
+        }
+    }
+
+    private var viewerBadge: some View {
+        VStack {
+            HStack {
+                Spacer()
+                Text("SuperSplat Viewer")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(.ultraThinMaterial, in: Capsule())
+            }
+            .padding(.top, 16)
+            .padding(.trailing, 16)
+            Spacer()
+        }
+        .allowsHitTesting(false)
+    }
 
     private var frameStack: some View {
         let nodes = captureController.capturedNodes

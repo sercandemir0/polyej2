@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#ffd698"/>
+      <stop offset="45%" stop-color="#6c9dff" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#050508"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="800" fill="#050508"/>
+  <circle cx="600" cy="360" r="320" fill="url(#g)"/>
+  <text x="600" y="690" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="44" font-weight="700">SuperSplat Tour MVP</text>
+</svg>
